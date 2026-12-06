@@ -1,0 +1,13 @@
+{
+  "name": "Evaluate",
+  "short_name": "Evaluate",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fb",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "Brand/sony-s-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "Brand/sony-s-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

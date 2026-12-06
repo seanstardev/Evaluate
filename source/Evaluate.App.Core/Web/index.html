@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evaluate</title>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="Brand/sony-s.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="Brand/sony-s.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="Brand/sony-s-180.png">
+  <link rel="mask-icon" href="Brand/sony-s-mask.svg" color="#000000">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="app.css">
+  <script src="host.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header id="banner"><img src="Brand/sony.svg" alt="Sony" width="100" height="24"><p>Type an expression. See the result as you go.</p></header>
+  <main>
+    <label for="expression">Your expression</label>
+    <div class="expression-controls">
+      <div class="expression-input">
+        <input id="expression" placeholder="(1 + 3) * 2" autocomplete="off" spellcheck="false" aria-describedby="hint" disabled>
+        <select id="examples" aria-label="Choose an assignment example" disabled>
+          <option value="" selected disabled hidden>Choose an example</option>
+          <option>1 + 3</option>
+          <option>(1 + 3) * 2</option>
+          <option>(4 / 2) + 6</option>
+          <option>4 + (12 / (1 * 2))</option>
+          <option>(1 + (12 * 2)</option>
+        </select>
+      </div>
+      <label class="parse-mode"><input id="left-to-right" type="checkbox" checked disabled>Left to right</label>
+    </div>
+    <p id="hint">Whole numbers or + − * / or parentheses. <span id="parsing-order">Evaluated left to right.</span></p>
+    <section aria-label="Evaluation result" aria-live="polite" aria-atomic="true">
+      <div><div class="outcome"><span id="status">Loading…</span><span id="fault"></span></div><strong id="number">—</strong></div>
+      <p id="normalised">Your expression will appear here.</p>
+      <ol id="stages" aria-label="Calculation stages" hidden></ol>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Assistant scratch and verification output
+/.tmp.ai/
+
+# .NET build and publish output
+[Bb]in/
+[Oo]bj/
+/artifacts/
+.avalonia-build-tasks/
+
+# IDE caches and per-user settings
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.sln.iml
+*.DotSettings.user
+*.rsuser
+
+# Test results and coverage output
+[Tt]est[Rr]esults/
+coverage/
+*.trx
+coverage.cobertura.xml
+coverage.opencover.xml
+
+# OS metadata and crash dumps
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.dmp
