@@ -1,7 +1,7 @@
 # Evaluate
 
 A small expression-evaluator presentation for the Sony technical exercise.
-Sean owns the evaluator and its unit tests. The shared presentation shows the
+Sean wrote the original evaluator. OpenAI Codex subsequently fixed the parser and arithmetic and added regression tests. The shared presentation shows the
 evaluation outcome, fault description and recorded calculation stages.
 
 [Try Evaluate in your browser](https://seanstar.co.uk/Evaluate/)
@@ -22,17 +22,24 @@ The desktop application targets Windows and requires Microsoft Edge WebView2 Run
 The presentation files are copied beside the executable in `Web/`.
 In Visual Studio, use Evaluate.App.Avalonia as the startup project.
 
-## Run the assignment examples
+## Run the assignment examples and regression tests
 
 ```powershell
 dotnet test source/Evaluate.Tests/Evaluate.Tests.csproj
 ```
 
 `Evaluate.Tests` uses xUnit and appears in the solution/Test Explorer. Its theory
-covers the five assignment-table examples: four successful numeric results and
+covers the five assignment-table examples in left-to-right mode: four successful numeric results and
 the expected failure for the missing closing bracket. The invalid example has no
 numeric expectation because the assignment lists its result as N/A.
 `Evaluate.Rmvc` grants this test assembly internal access through InternalsVisibleTo.
+
+The evaluator reads unsigned decimal integer literals and binary operators.
+Parentheses group calculations. The default mode evaluates left to right.
+Unchecking Left to right gives multiplication and division precedence.
+Integer division truncates towards zero. A malformed expression, division by
+zero or an out-of-range 32-bit literal or intermediate result returns a fault.
+Tests include 4,000 small three-operand cases across both modes.
 
 ## Publish the website
 
@@ -78,7 +85,7 @@ The banner has its own ITitleBanner contract, adapter and mediator.
 
 All assistant scratch, internal checks and evidence are in the ignored root `.tmp.ai/`.
 The test provider relaxed the original AI restriction following discussion with Sean;
-the application scaffold is AI-assisted and the evaluator remains Sean's work.
+the application scaffold is AI-assisted and the test file records the later AI-assisted evaluator changes.
 
 See [third-party notices](THIRD-PARTY-NOTICES.md).
 

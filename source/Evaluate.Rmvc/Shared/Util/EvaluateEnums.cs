@@ -11,13 +11,13 @@ namespace Evaluate.Rmvc.Shared
 
             [Description("Unknown")]
             Unknown,
-            
+
             [Description("Bracket count mismatch: opening bracket count must match closing bracket count")]
             BracketCountMismatch,
-            
-            [Description("Implied multiplication is not supported. Use '*' between an opening and closed bracket")]
+
+            [Description("Use * for multiplication next to brackets")]
             ImpliedMultiplication,
-            
+
             [Description("Back to back operators")]
             BackToBackOperators,
 
@@ -29,6 +29,18 @@ namespace Evaluate.Rmvc.Shared
 
             [Description("Empty brackets")]
             EmptyBrackets,
+
+            [Description("Enter an expression")]
+            EmptyExpression,
+
+            [Description("Use an operator between numbers")]
+            MissingOperator,
+
+            [Description("Cannot divide by zero")]
+            DivisionByZero,
+
+            [Description("Number or result outside the 32-bit integer range")]
+            Overflow,
         }
     }
 }

@@ -1,257 +1,212 @@
-using Evaluate.Rmvc.Rmvc.Model.Expression;
-using Evaluate.Rmvc.Rmvc.Util;
-using Evaluate.Rmvc.Shared;
-using RMVC;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Linq;
-using System.Text.RegularExpressions;
-using static Evaluate.Rmvc.EvaluateRmvcEnums;
+using System.Globalization;
+using System.Text;
+using Evaluate.Rmvc.Shared;
+using RMVC;
 using static Evaluate.Rmvc.Shared.EvaluateEnums;
 
 namespace Evaluate.Rmvc
 {
-    /// <summary>Owns expression evaluation.</summary>
+    /// <summary>Evaluates whole-number expressions with optional multiplication and division precedence.</summary>
     internal sealed class ExpressionModel : RModel, IExpressionModel
     {
-       
-        /// <summary>Returns the success or fail with the result.Additionally provides fault information or successful result breakdown in stages.</summary>
         public EvaluationResultDto Evaluate(string expression, bool applyLeftToRight)
         {
             if (expression == null)
                 throw new ArgumentNullException(nameof(expression));
 
-            // Remove all whitespace.
-            expression = expression.Trim();
-            expression = Regex.Replace(expression, @"\s+", "");
+            var values = new Stack<int>();
+            var operators = new Stack<char>();
+            var groups = new Stack<int>();
+            var stages = new List<EvaluationStageDto>();
+            var display = new StringBuilder(expression.Length);
 
-            // High level bracket miscount check.
-            int bracketOpenCount = expression.Count(f => f == '(');
-            int bracketCloseCount = expression.Count(f => f == ')');
-
-            if (bracketCloseCount != bracketOpenCount)
-                return GetResultFault(ExpressionFaultEnum.BracketCountMismatch);
-            
-            // Unupported implied multiplication check.
-            if (expression.Contains(")("))
-                return GetResultFault(ExpressionFaultEnum.ImpliedMultiplication);
-
-            // Only allow numbers, limited operators and round brackets.
-            if (EvaluateRmvcHelper.AllowedChars.Match(expression).Success == false)
-                return GetResultFault(ExpressionFaultEnum.UnrecognisedCharacter);
-
-            // Do not allow consecutive operators.
-            for (int i = 0; i < expression.Length - 1; i++)
+            // Keep the original input for token boundaries. Only the stage display omits whitespace.
+            foreach (char character in expression)
             {
-                char c = expression[i];
-                if (EvaluateRmvcHelper.OperatorChars.Contains(c))
+                if (char.IsWhiteSpace(character) == false)
+                    display.Append(character);
+            }
+
+            int position = 0;
+            bool needsValue = true;
+            char previous = '\0';
+
+            for (int i = 0; i < expression.Length; i++)
+            {
+                char token = expression[i];
+                if (char.IsWhiteSpace(token))
+                    continue;
+
+                if (IsDigit(token))
                 {
-                    char c2 = expression[i + 1];
-                    if (EvaluateRmvcHelper.OperatorChars.Contains(c2))
-                        return GetResultFault(ExpressionFaultEnum.BackToBackOperators);
-                }
-            }
-
-            // There must be content between parentheses.
-            if (expression.Contains("()"))
-                GetResultFault(ExpressionFaultEnum.EmptyBrackets);
-
-            // Operators must be in sensible places.
-            foreach (var c in EvaluateRmvcHelper.OperatorChars)
-            {
-                if (expression.StartsWith(c + "") || expression.EndsWith(c + ""))
-                    return GetResultFault(ExpressionFaultEnum.OperatorPlacement);
-                
-                if (expression.Contains(c + ")") || expression.Contains("(" + c))
-                    return GetResultFault(ExpressionFaultEnum.OperatorPlacement);
-            }
-
-
-            // THE TEST:
-            // 4 + (12 / (1 * 2)+(9-5*88+9))
-            // (9-5*88+9)
-
-            var result = Calculate(expression, applyLeftToRight, out var stages);
-
-            return GetResultOk(result, stages);
-        }
-
-        /// <summary>Calculate the sum from the normalised expression.</summary>
-        public static int Calculate(string expression, bool applyLeftToRight, out List<EvaluationStageDto> stages)
-        {
-            // Only perform one match at a time, updating expression in the process.
-            // Makes it easy to keep track of indexes at the price of optimisation.
-            Match? match = EvaluateRmvcHelper.ExpressionPartRegex.Match(expression);
-
-            stages = new List<EvaluationStageDto>();
-
-            while (match != null && match.Length > 0)
-            {
-                // Calculate the sum of the lowest remaining level of bracketed content.
-                var sumStr = CalculatePart(match.ToString(), applyLeftToRight).ToString();
-
-                string beforeExpression = expression;
-
-                // Replace the bracketed content with its sum.
-                expression = Replace(
-                    expression, 
-                    match.Index, 
-                    match.Length, 
-                    sumStr);
-
-                // Used for showing working in the APP UI.
-                stages.Add(new EvaluationStageDto(
-                    beforeExpression, 
-                    expression, 
-                    new Point(match.Index, match.Length), 
-                    new Point(match.Index, sumStr.Length)));
-
-                // Look for next lowest level bracketed part and repeat while() cycle.
-                match = EvaluateRmvcHelper.ExpressionPartRegex.Match(expression);
-            }
-
-            // No more brackets to contend with at this stage. Calculate final result.
-            var result = CalculatePart(expression, applyLeftToRight);
-
-            return result;
-        }
-
-        /// <summary>Calculates expression parts that do not contain nested expression parts (bracketed).</summary>
-        private static int CalculatePart(string expressionPart, bool applyLeftToRight)
-        {
-            expressionPart = expressionPart.Replace("(", "").Replace(")", "");
-
-            List<IExpressionMember> members = new List<IExpressionMember>();
-
-            string runningNbrAsStr = "";
-
-            // Build the number one character at a time for cases where there are multiple digits.
-            foreach (var c in expressionPart)
-            {
-                if (EvaluateRmvcHelper.IsNumber(c))
-                {
-                    runningNbrAsStr += c;
-                }
-                else
-                {
-                    if (string.IsNullOrWhiteSpace(runningNbrAsStr) == false)
-                        members.Add(new NumberMember(runningNbrAsStr));
-
-                    members.Add(new OperatorMember(c));
-
-                    runningNbrAsStr = "";
-                }
-            }
-
-            if (string.IsNullOrWhiteSpace(runningNbrAsStr) == false)
-                members.Add(new NumberMember(runningNbrAsStr));
-
-            if (applyLeftToRight == false)
-            {
-                // Multiply or divide values. Members list operators will only contain + and - after this procees.
-                ApplyBodmasMultiplicationAndDivision(members);
-            }
-
-            int? precedingNumber = null;
-            OperatorEnum precedingOperator = OperatorEnum.None;
-
-            foreach (var m in members)
-            {
-                if (m.IsNumber) 
-                {
-                    var numberMember = (NumberMember)m;
-
-                    if (precedingOperator != OperatorEnum.None)
+                    if (needsValue == false)
                     {
-                        switch (precedingOperator)
-                        {
-                            case OperatorEnum.Plus:
-                                precedingNumber = precedingNumber + numberMember.Value;
-                                break;
-                            case OperatorEnum.Minus:
-                                precedingNumber = precedingNumber - numberMember.Value;
-                                break;
-                            default:
-                                throw new Exception("Only + and - operators should be in the members list.");
-                            case OperatorEnum.Multiply:
-                                precedingNumber = precedingNumber * numberMember.Value;
-                                break;
-                            case OperatorEnum.Divide:
-                                precedingNumber = precedingNumber / numberMember.Value;
-                                break;
-                        }
-                    }
-                    else 
-                        precedingNumber = numberMember.Value;
-                }
-                else
-                {
-                    precedingOperator = ((OperatorMember)m).Value;
-                }
-            }
+                        if (previous == ')')
+                            return Fail(ExpressionFaultEnum.ImpliedMultiplication);
 
-            return precedingNumber ?? 0;
-        }
-
-        /// <summary>Apply multiplications and divisions starting with number pairs + operator from right to left.</summary>
-        private static void ApplyBodmasMultiplicationAndDivision(List<IExpressionMember> members)
-        {
-            int? futureNbr = null;
-            OperatorEnum futureOp = OperatorEnum.None;
-
-            for (int i = members.Count - 1; i > -1; i--)
-            {
-                var mbr = members[i];
-
-                if (mbr.IsNumber)
-                {
-                    var nbr = ((NumberMember)mbr).Value;
-
-                    if (futureNbr != null && (futureOp == OperatorEnum.Divide || futureOp == OperatorEnum.Multiply))
-                    {
-                        int sum;
-
-                        if (futureOp == OperatorEnum.Divide)
-                            sum = nbr / (int)futureNbr;
-                        else
-                            sum = nbr * (int)futureNbr;
-
-                        members.RemoveAt(i);
-                        members.RemoveAt(i);
-                        members.RemoveAt(i);
-                        members.Insert(i, new NumberMember(sum.ToString()));
+                        return Fail(ExpressionFaultEnum.MissingOperator);
                     }
 
-                    futureNbr = nbr;
+                    int start = i;
+                    long number = 0;
+
+                    do
+                    {
+                        number = number * 10 + (expression[i] - '0');
+                        if (number > int.MaxValue)
+                            return Fail(ExpressionFaultEnum.Overflow);
+
+                        i++;
+                    }
+                    while (i < expression.Length && IsDigit(expression[i]));
+
+                    values.Push((int)number);
+                    position += i - start;
+                    i--;
+                    needsValue = false;
+                }
+                else if (token == '(')
+                {
+                    if (needsValue == false)
+                        return Fail(ExpressionFaultEnum.ImpliedMultiplication);
+
+                    operators.Push(token);
+                    groups.Push(position);
+                    position++;
+                }
+                else if (token == ')')
+                {
+                    if (groups.Count == 0)
+                        return Fail(ExpressionFaultEnum.BracketCountMismatch);
+
+                    if (previous == '(')
+                        return Fail(ExpressionFaultEnum.EmptyBrackets);
+
+                    if (needsValue)
+                        return Fail(ExpressionFaultEnum.OperatorPlacement);
+
+                    var fault = Reduce(values, operators, 0);
+                    if (fault != ExpressionFaultEnum.None)
+                        return Fail(fault);
+
+                    operators.Pop();
+
+                    // Keep signed intermediate values on the stack. Never parse the displayed stages.
+                    int start = groups.Pop();
+                    int length = position - start + 1;
+                    string replacement = values.Peek().ToString(CultureInfo.InvariantCulture);
+                    string before = display.ToString();
+
+                    display.Remove(start, length).Insert(start, replacement);
+
+                    stages.Add(new EvaluationStageDto(
+                        before,
+                        display.ToString(),
+                        new Point(start, length),
+                        new Point(start, replacement.Length)));
+
+                    position = start + replacement.Length;
+                }
+                else if (IsOperator(token))
+                {
+                    if (needsValue)
+                    {
+                        if (IsOperator(previous))
+                            return Fail(ExpressionFaultEnum.BackToBackOperators);
+
+                        return Fail(ExpressionFaultEnum.OperatorPlacement);
+                    }
+
+                    // Equal precedence reduces immediately, so division and subtraction associate left.
+                    int priority = applyLeftToRight
+                        ? 1
+                        : Priority(token);
+
+                    var fault = Reduce(values, operators, priority);
+                    if (fault != ExpressionFaultEnum.None)
+                        return Fail(fault);
+
+                    operators.Push(token);
+                    position++;
+                    needsValue = true;
                 }
                 else
-                {
-                    futureOp = ((OperatorMember)mbr).Value;
-                }
+                    return Fail(ExpressionFaultEnum.UnrecognisedCharacter);
+
+                previous = token;
             }
+
+            if (groups.Count != 0)
+                return Fail(ExpressionFaultEnum.BracketCountMismatch);
+
+            if (previous == '\0')
+                return Fail(ExpressionFaultEnum.EmptyExpression);
+
+            if (needsValue)
+                return Fail(ExpressionFaultEnum.OperatorPlacement);
+
+            var finalFault = Reduce(values, operators, 0);
+            if (finalFault != ExpressionFaultEnum.None)
+                return Fail(finalFault);
+
+            return new EvaluationResultDto(values.Pop(), true, ExpressionFaultEnum.None, stages.AsReadOnly());
         }
 
-        /// <summary>Replace a bracketed expression part with its sum.</summary>
-        private static string Replace(
-            string text,
-            int start,
-            int count,
-            string replacement)
-            => text.Substring(0, start) 
-                + replacement
-                + text.Substring(start + count);
+        private static bool IsDigit(char token)
+            => token >= '0' && token <= '9';
 
-        private EvaluationResultDto GetResultOk(
-            int sum,
-            List<EvaluationStageDto> stages)
-            => new EvaluationResultDto(
-                sum,
-                true,
-                ExpressionFaultEnum.None,
-                stages);
+        private static bool IsOperator(char token)
+            => token == '+' || token == '-' || token == '*' || token == '/';
 
-        private EvaluationResultDto GetResultFault(ExpressionFaultEnum fault)
+        private static int Priority(char token)
+            => token == '*' || token == '/'
+                ? 2
+                : 1;
+
+        private static ExpressionFaultEnum Reduce(Stack<int> values, Stack<char> operators, int minimumPriority)
+        {
+            while (operators.Count > 0 && operators.Peek() != '(' && Priority(operators.Peek()) >= minimumPriority)
+            {
+                // Widen before operating so even int.MinValue / -1 is a normal range check.
+                long right = values.Pop();
+                long left = values.Pop();
+                long result;
+
+                switch (operators.Pop())
+                {
+                    case '+':
+                        result = left + right;
+                        break;
+                    case '-':
+                        result = left - right;
+                        break;
+                    case '*':
+                        result = left * right;
+                        break;
+                    case '/':
+                        if (right == 0)
+                            return ExpressionFaultEnum.DivisionByZero;
+
+                        result = left / right;
+                        break;
+                    default:
+                        throw new InvalidOperationException(
+                            "Unknown operator on the evaluation stack.");
+                }
+
+                if (result < int.MinValue || result > int.MaxValue)
+                    return ExpressionFaultEnum.Overflow;
+
+                values.Push((int)result);
+            }
+
+            return ExpressionFaultEnum.None;
+        }
+
+        private static EvaluationResultDto Fail(ExpressionFaultEnum fault)
             => new EvaluationResultDto(0, false, fault);
     }
 }
