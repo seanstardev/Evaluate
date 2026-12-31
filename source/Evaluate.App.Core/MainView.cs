@@ -13,7 +13,7 @@ namespace Evaluate.App.Core
         private bool ready;
         private bool disposed;
 
-        public ITitleBanner TitleBanner { get; }
+        public ITitleBannerView TitleBanner { get; }
         public IExpressionView ExpressionView { get; }
         public IResultView ResultView { get; }
 

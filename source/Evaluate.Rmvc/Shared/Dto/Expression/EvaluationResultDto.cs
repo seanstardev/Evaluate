@@ -12,8 +12,8 @@ namespace Evaluate.Rmvc.Shared
         public IReadOnlyList<EvaluationStageDto>? Stages { get; }
 
         public EvaluationResultDto(
-            int number, 
-            bool success, 
+            int number,
+            bool success,
             ExpressionFaultEnum fault,
             IReadOnlyList<EvaluationStageDto>? stages = null)
         {

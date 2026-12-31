@@ -2,7 +2,7 @@ using RMVC;
 
 namespace Evaluate.Rmvc.Shared
 {
-    public interface ITitleBanner : IRContract
+    public interface ITitleBannerView : IRContract
     {
         void Show();
     }

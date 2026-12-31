@@ -78,13 +78,13 @@ namespace Evaluate.App.Avalonia
                 main = new MainView(transport);
 
                 RFacade.Create<Evaluate.Rmvc.Facade>(this);
-                
+
                 created = true;
 
                 await started.Task;
 
                 RFacade.RegisterActor<Evaluate.Rmvc.Facade, IMainView>(main);
-                RFacade.RegisterActor<Evaluate.Rmvc.Facade, ITitleBanner>(main.TitleBanner);
+                RFacade.RegisterActor<Evaluate.Rmvc.Facade, ITitleBannerView>(main.TitleBanner);
                 RFacade.RegisterActor<Evaluate.Rmvc.Facade, IExpressionView>(main.ExpressionView);
                 RFacade.RegisterActor<Evaluate.Rmvc.Facade, IResultView>(main.ResultView);
                 browser.Source = entry;

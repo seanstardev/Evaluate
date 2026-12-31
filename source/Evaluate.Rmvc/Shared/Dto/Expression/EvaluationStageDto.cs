@@ -10,7 +10,7 @@ namespace Evaluate.Rmvc.Shared
         public Point BeforeRange { get; }
         public Point AfterRange { get; }
         public EvaluationStageDto(
-            string beforeExpression, 
+            string beforeExpression,
             string afterExpression,
             Point beforeRange,
             Point afterRange)

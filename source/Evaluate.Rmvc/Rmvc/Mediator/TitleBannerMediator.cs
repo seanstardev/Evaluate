@@ -3,13 +3,13 @@ using RMVC;
 
 namespace Evaluate.Rmvc
 {
-    internal sealed class TitleBannerMediator : RMediator<ITitleBanner>
+    internal sealed class TitleBannerMediator : RMediator<ITitleBannerView>
     {
         public void Show()
             => base.WithActor(view => view.Show());
 
-        protected override void ActorAttached(ITitleBanner actor) { }
+        protected override void ActorAttached(ITitleBannerView actor) { }
 
-        protected override void ActorDetached(ITitleBanner actor) { }
+        protected override void ActorDetached(ITitleBannerView actor) { }
     }
 }

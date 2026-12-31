@@ -3,7 +3,7 @@ using Evaluate.Rmvc.Shared;
 
 namespace Evaluate.App.Core
 {
-    internal sealed class TitleBannerView : ITitleBanner
+    internal sealed class TitleBannerView : ITitleBannerView
     {
         private readonly IViewTransport transport;
 

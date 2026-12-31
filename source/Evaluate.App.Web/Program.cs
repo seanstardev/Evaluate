@@ -24,7 +24,7 @@ namespace Evaluate.App.Web
             await shell.Started;
 
             RFacade.RegisterActor<Evaluate.Rmvc.Facade, IMainView>(main);
-            RFacade.RegisterActor<Evaluate.Rmvc.Facade, ITitleBanner>(main.TitleBanner);
+            RFacade.RegisterActor<Evaluate.Rmvc.Facade, ITitleBannerView>(main.TitleBanner);
             RFacade.RegisterActor<Evaluate.Rmvc.Facade, IExpressionView>(main.ExpressionView);
             RFacade.RegisterActor<Evaluate.Rmvc.Facade, IResultView>(main.ResultView);
         }

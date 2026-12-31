@@ -81,7 +81,7 @@ answer. Each row highlights the supplied character range in the original before
 and after strings, with an arrow between them. Editing the input clears old stages.
 The renderer rejects results for older input revisions. Whitespace normalisation is
 display-only: the original text reaches the model and remains in the input field.
-The banner has its own ITitleBanner contract, adapter and mediator.
+The banner has its own ITitleBannerView contract, adapter and mediator.
 
 All assistant scratch, internal checks and evidence are in the ignored root `.tmp.ai/`.
 The test provider relaxed the original AI restriction following discussion with Sean;
